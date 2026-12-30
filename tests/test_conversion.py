@@ -263,7 +263,8 @@ class TestConversion(TypedTestCase):
             (root_dir / "größe 100%.png").write_bytes((self.source_dir / "figure" / "raster.png").read_bytes())
             (root_dir / "other page.md").write_text("Text", encoding="utf-8")
             (root_dir / "index.md").write_text(
-                "<!-- confluence-page-id: 00000000000 -->\n\n[PDF](annual%20report.pdf), [page](other%20page.md#part)\n\n![Image](gr%C3%B6%C3%9Fe%20100%25.png)\n",
+                "<!-- confluence-page-id: 00000000000 -->\n\n"
+                "[PDF](annual%20report.pdf), [page](other%20page.md#part)\n\n![Image](gr%C3%B6%C3%9Fe%20100%25.png)\n",
                 encoding="utf-8",
             )
 
