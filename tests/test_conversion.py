@@ -26,7 +26,7 @@ from md2conf.latex import LATEX_ENABLED
 from md2conf.markdown import PythonMarkdownHTMLConverter
 from md2conf.matcher import Matcher, MatcherOptions
 from md2conf.mermaid.render import has_mmdc
-from md2conf.metadata import ConfluenceSiteMetadata
+from md2conf.metadata import ConfluencePageMetadata, ConfluenceSiteMetadata
 from md2conf.options import Markdown, ProcessorOptions
 from md2conf.options_converter import ConverterOptions, ImageLayoutOptions, LayoutOptions
 from md2conf.plantuml.render import compress_plantuml_data, has_plantuml, render_diagram
@@ -253,6 +253,26 @@ class TestConversion(TypedTestCase):
             expected = substitute(self.target_dir, f.read())
 
         self.assertEqual(actual, expected)
+
+    def test_percent_encoded_paths(self) -> None:
+        "Relative paths in links and images are URLs, in which a space is written as `%20`."
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root_dir = Path(temp_dir).resolve()
+            (root_dir / "annual report.pdf").write_bytes(b"%PDF-")
+            (root_dir / "größe 100%.png").write_bytes((self.source_dir / "figure" / "raster.png").read_bytes())
+            (root_dir / "other page.md").write_text("Text", encoding="utf-8")
+            (root_dir / "index.md").write_text(
+                "<!-- confluence-page-id: 00000000000 -->\n\n[PDF](annual%20report.pdf), [page](other%20page.md#part)\n\n![Image](gr%C3%B6%C3%9Fe%20100%25.png)\n",
+                encoding="utf-8",
+            )
+
+            page_metadata = ConfluencePageCollection()
+            page_metadata.add(root_dir / "other page.md", ConfluencePageMetadata("PAGE_ID", "SPACE_KEY", "Other page", True))
+            _, doc = self.document_factory.create(root_dir / "index.md", ProcessorOptions(), root_dir, self.site_metadata, page_metadata, self.user_metadata)
+
+            self.assertCountEqual([image.path.name for image in doc.images], ["annual report.pdf", "größe 100%.png"])
+            self.assertIn('href="https://example.com/wiki/spaces/SPACE_KEY/pages/PAGE_ID/Other+page#part"', doc.xhtml())
 
     def test_extension(self) -> None:
         doc = self.create_document(
